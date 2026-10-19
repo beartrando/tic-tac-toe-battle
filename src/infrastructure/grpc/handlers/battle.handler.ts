@@ -1,7 +1,7 @@
 import * as grpc from '@grpc/grpc-js';
 import * as battleProto from '../../../contracts/proto/battle';
 import logger from "@shared/logger";
-import {extractTrackId, type MessageLogger} from "@shared/message-logger";
+import {extractTrackId, type MessageLogger} from "@shared/persistent-logger";
 import BattleGetUseCase from "../../../application/use-cases/battle/battle-get";
 import callbackError from "./callback.error";
 import BattleProtoMapper from "../mappers/battle.proto.mapper";
