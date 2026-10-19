@@ -29,7 +29,7 @@ import BattleTimeoutCallbackFactory from "../infrastructure/timer/callbacks/batt
 import timeoutConfig from "../infrastructure/timer/config/config";
 import {ElasticService, MessageLogger} from "@shared/elastic";
 import elasticConfig from "../infrastructure/elastic/elastic.config";
-import messagesConfig from "../infrastructure/elastic/messages.config";
+import messagesConfig from "../infrastructure/elastic/elastic-messages.config";
 
 
 function buildApplication() {
