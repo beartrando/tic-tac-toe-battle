@@ -27,7 +27,7 @@ import BattleTimeoutSweepUseCase from "../application/use-cases/battle/battle-ti
 import {TimerCallbackFactoryHolder, TimerService} from "@shared/timer";
 import BattleTimeoutCallbackFactory from "../infrastructure/timer/callbacks/battle-timeout-callback-factory";
 import timeoutConfig from "../infrastructure/timer/config/config";
-import {ElasticService, MessageLogger} from "@shared/elastic";
+import {ElasticService, MessageLogger} from "@shared/message-logger";
 import elasticConfig from "../infrastructure/elastic/elastic.config";
 import messagesConfig from "../infrastructure/elastic/elastic-messages.config";
 
