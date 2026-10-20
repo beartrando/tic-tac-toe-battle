@@ -3,10 +3,12 @@ import BattleUpdateUseCase from "../../../application/use-cases/battle/battle-up
 import UseCaseInterface from "../interfaces/use-case.interface";
 import BattleProtoMapper from "../../grpc/mappers/battle.proto.mapper";
 import logger from "@shared/logger";
+import {extractTrackId, MessageLogger} from "@shared/persistent-logger";
 
 export class BattleUpdatedConsumer implements UseCaseInterface<battleProto.TracedBattle> {
     constructor(
         private readonly updateUseCase: BattleUpdateUseCase,
+        private readonly messageLogger?: MessageLogger,
     ) {
     }
 
@@ -17,6 +19,14 @@ export class BattleUpdatedConsumer implements UseCaseInterface<battleProto.Trace
             if (!message.battle) {
                 return;
             }
+
+            void this.messageLogger?.logIn(
+                'kafka',
+                topic,
+                message,
+                extractTrackId(message),
+            );
+
             await this.updateUseCase.execute(BattleProtoMapper.toDomain(message.battle));
         } catch (error) {
             logger.error(`[Kafka] Failed to process message`, {
@@ -25,7 +35,6 @@ export class BattleUpdatedConsumer implements UseCaseInterface<battleProto.Trace
             });
         }
     }
-
 }
 
 export default BattleUpdatedConsumer;

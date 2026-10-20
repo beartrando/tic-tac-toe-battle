@@ -49,9 +49,9 @@ function buildApplication() {
 
     const updateUseCase = new BattleUpdateUseCase(battleRepository);
     const battleTerminateUseCase = new BattleTerminateUseCase(battleRepository);
-    const battleUpdatedConsumer = new BattleUpdatedConsumer(updateUseCase);
-    const battleTerminatedConsumer = new BattleTerminatedConsumer(battleTerminateUseCase);
-    const messageService = new MessageService(messageConfig, messageLogger);
+    const battleUpdatedConsumer = new BattleUpdatedConsumer(updateUseCase, messageLogger);
+    const battleTerminatedConsumer = new BattleTerminatedConsumer(battleTerminateUseCase, messageLogger);
+    const messageService = new MessageService(messageConfig);
 
     messageService.addConsumer(
         messageConsumersConfig.battleUpdated,
