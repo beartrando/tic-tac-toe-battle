@@ -55,6 +55,11 @@ function buildApplication() {
         battleTerminatedConsumer.execute.bind(battleTerminatedConsumer)
     );
 
+    messageService.addConsumer(
+        messageConsumersConfig.matchmakingCancelled,
+        battleUpdatedConsumer.execute.bind(battleUpdatedConsumer),
+    );
+
     const battleGetUseCase = new BattleGetUseCase(battleRepository);
     const battleGetManyUseCase = new BattleGetManyUseCase(battleRepository);
 
