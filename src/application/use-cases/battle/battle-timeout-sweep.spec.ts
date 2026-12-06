@@ -5,8 +5,7 @@ import BattlePlayerIds from "../../../domain/battle/value-objects/battle-player-
 import BattleStatus from "../../../domain/battle/value-objects/battle-status.vo";
 import ProfileId from "../../../domain/profile/value-objects/profile-id.vo";
 import type BattleRepository from "../../../domain/battle/battle.repository";
-import type JobService from "../../../infrastructure/job/service";
-import * as battleProto from "../../../contracts/proto/battle";
+import type BattleEventsPublisher from "../../ports/battle-events.port";
 
 function makeBattle(status: BattleStatusEnum = BattleStatusEnum.Started): BattleEntity {
     return BattleEntity.create({
@@ -17,7 +16,7 @@ function makeBattle(status: BattleStatusEnum = BattleStatusEnum.Started): Battle
 
 function build(staleBattles: BattleEntity[], timeoutSeconds = 180) {
     const saved: BattleEntity[] = [];
-    const enqueued: Array<{ topic: string; data: battleProto.BattleObject }> = [];
+    const published: BattleEntity[] = [];
 
     const repository = {
         findStale: jest.fn().mockResolvedValue(staleBattles),
@@ -27,21 +26,19 @@ function build(staleBattles: BattleEntity[], timeoutSeconds = 180) {
         }),
     } as unknown as BattleRepository;
 
-    const jobService = {
-        enqueue: jest.fn().mockImplementation(async (topic: string, data: battleProto.BattleObject) => {
-            enqueued.push({topic, data});
-            return 1;
+    const battleEvents = {
+        timedOut: jest.fn().mockImplementation(async (battle: BattleEntity) => {
+            published.push(battle);
         }),
-    } as unknown as JobService;
+    } satisfies BattleEventsPublisher;
 
     const useCase = new BattleTimeoutSweepUseCase(
         repository,
-        jobService,
-        "battle.timeout",
+        battleEvents,
         timeoutSeconds,
     );
 
-    return {useCase, repository, jobService, saved, enqueued};
+    return {useCase, repository, battleEvents, saved, published};
 }
 
 describe("BattleTimeoutSweepUseCase", () => {
@@ -60,18 +57,18 @@ describe("BattleTimeoutSweepUseCase", () => {
     });
 
     test("нет устаревших баттлов — ничего не сохраняется и не публикуется", async () => {
-        const {useCase, jobService, saved} = build([]);
+        const {useCase, battleEvents, saved} = build([]);
 
         const result = await useCase.execute();
 
         expect(result).toEqual([]);
         expect(saved).toEqual([]);
-        expect(jobService.enqueue).not.toHaveBeenCalled();
+        expect(battleEvents.timedOut).not.toHaveBeenCalled();
     });
 
     test("устаревший баттл переводится в TimeOut и публикуется в battle.timeout", async () => {
         const staleBattle = makeBattle(BattleStatusEnum.Started);
-        const {useCase, jobService, saved, enqueued} = build([staleBattle]);
+        const {useCase, battleEvents, saved, published} = build([staleBattle]);
 
         const result = await useCase.execute();
 
@@ -79,16 +76,15 @@ describe("BattleTimeoutSweepUseCase", () => {
         expect(result[0].status.value).toBe(BattleStatusEnum.TimeOut);
         expect(saved).toHaveLength(1);
 
-        expect(jobService.enqueue).toHaveBeenCalledTimes(1);
-        expect(enqueued[0].topic).toBe("battle.timeout");
-        expect(enqueued[0].data.status).toBe(battleProto.BattleStatus.TIMEOUT);
-        expect(enqueued[0].data.id).toBe(staleBattle.id.value);
+        expect(battleEvents.timedOut).toHaveBeenCalledTimes(1);
+        expect(published[0].status.value).toBe(BattleStatusEnum.TimeOut);
+        expect(published[0].id.value).toBe(staleBattle.id.value);
     });
 
     test("обрабатывает несколько устаревших баттлов", async () => {
         const first = makeBattle(BattleStatusEnum.Created);
         const second = makeBattle(BattleStatusEnum.Matched);
-        const {useCase, enqueued} = build([first, second]);
+        const {useCase, published} = build([first, second]);
 
         const result = await useCase.execute();
 
@@ -96,7 +92,7 @@ describe("BattleTimeoutSweepUseCase", () => {
             BattleStatusEnum.TimeOut,
             BattleStatusEnum.TimeOut,
         ]);
-        expect(enqueued.map((entry) => entry.data.id)).toEqual([
+        expect(published.map((battle) => battle.id.value)).toEqual([
             first.id.value,
             second.id.value,
         ]);

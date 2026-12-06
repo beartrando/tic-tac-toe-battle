@@ -1,13 +1,11 @@
 import BattleRepository from "../../../domain/battle/battle.repository";
 import BattleEntity from "../../../domain/battle/battle.entity";
-import JobService from "../../../infrastructure/job/service";
-import BattleProtoMapper from "../../../infrastructure/grpc/mappers/battle.proto.mapper";
+import BattleEventsPublisher from "../../ports/battle-events.port";
 
 export class BattleTimeoutSweepUseCase {
     constructor(
         private readonly battleRepository: BattleRepository,
-        private readonly jobService: JobService,
-        private readonly battleTimeoutTopic: string,
+        private readonly battleEvents: BattleEventsPublisher,
         private readonly timeoutSeconds: number,
     ) {
     }
@@ -28,10 +26,7 @@ export class BattleTimeoutSweepUseCase {
 
             const savedBattle = await this.battleRepository.save(battle);
 
-            await this.jobService.enqueue(
-                this.battleTimeoutTopic,
-                BattleProtoMapper.toProto(savedBattle),
-            );
+            await this.battleEvents.timedOut(savedBattle);
 
             timedOutBattles.push(savedBattle);
         }

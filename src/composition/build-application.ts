@@ -1,3 +1,5 @@
+import JobBattleEventsPublisher from "../infrastructure/events/job-battle-events.publisher";
+import appConfig from "../infrastructure/app/config";
 import HealthUseCase from "../application/use-cases/health/health";
 import StatusUseCase from "../application/use-cases/health/status";
 import LivezUseCase from "../application/use-cases/health/livez";
@@ -65,8 +67,7 @@ function buildApplication() {
 
     const battleTimeoutSweepUseCase = new BattleTimeoutSweepUseCase(
         battleRepository,
-        jobService,
-        messageProducersConfig.battleTimeout,
+        new JobBattleEventsPublisher(jobService, messageProducersConfig.battleTimeout),
         timeoutConfig.statusTimeoutSeconds,
     );
 
@@ -84,8 +85,8 @@ function buildApplication() {
 
     battleTimeoutCallbackFactoryHolder.factory = battleTimeoutCallbackFactory;
 
-    const healthUseCase = new HealthUseCase(dbService, messageService, jobService);
-    const statusUseCase = new StatusUseCase;
+    const healthUseCase = new HealthUseCase(dbService, messageService, jobService, appConfig);
+    const statusUseCase = new StatusUseCase(appConfig);
     const livezUseCase = new LivezUseCase;
     const readyzUseCase = new ReadyzUseCase;
 
