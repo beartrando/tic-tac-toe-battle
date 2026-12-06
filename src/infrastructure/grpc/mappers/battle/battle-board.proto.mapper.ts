@@ -11,6 +11,11 @@ export class BattleBoardProtoMapper {
     static toDomain(
         cells: readonly battleProto.BattleCellValue[],
     ): BattleBoard {
+        // баттл до engine (например, отменённый matchmaking'ом Created) приходит без доски
+        if (cells.length === 0) {
+            return BattleBoard.empty();
+        }
+
         return new BattleBoard(cells.map(BattleCellValueProtoMapper.toDomain));
     }
 }
